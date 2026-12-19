@@ -1,0 +1,242 @@
+/* Board look. Buttons, forms, alerts, lists and toasts come from Bootstrap. */
+:root {
+    --ink: #070c33;
+    --board: #0f1f8f;
+    --cell: #1a35c8;
+    --cell-hi: #2a4ae0;
+    --gold: #ffcc33;
+    --display: Impact, "Arial Narrow Bold", "Haettenschweiler", "Arial Narrow", sans-serif;
+}
+
+body {
+    background: radial-gradient(ellipse at 50% 0%, #14217d 0%, var(--ink) 70%);
+    color: #f4f6ff;
+}
+
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* ---------- header ---------- */
+.top { gap: 1rem; flex-wrap: wrap; padding-block: .75rem; }
+.navbar-brand {
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(1.4rem, 3.2vw, 2.4rem);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 2px 0 #000a;
+}
+.btn.pulse { animation: glow 1.4s ease-in-out infinite; }
+@keyframes glow { 50% { background-color: #ffcc3355; box-shadow: 0 0 14px #ffcc3388; } }
+
+/* ---------- board ---------- */
+main { min-height: 0; overflow: auto; display: flex; }
+.board { flex: 1; display: grid; gap: 6px; min-height: 0; min-width: 0; }
+.cat {
+    background: var(--board);
+    border: 2px solid #0a1466;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: .6rem .4rem;
+    min-height: 4.2rem;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    font-family: var(--display);
+    font-size: clamp(.9rem, 1.9vw, 1.7rem);
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 #0008;
+}
+.cell {
+    background: var(--cell);
+    border: 2px solid #0a1466;
+    border-radius: 3px;
+    min-height: 3.2rem;
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 4.6vw, 4rem);
+    color: var(--gold);
+    text-shadow: 0 3px 0 #000a;
+    letter-spacing: .04em;
+    transition: transform .08s ease, background .12s ease;
+}
+button.cell:hover { background: var(--cell-hi); transform: scale(1.02); }
+.cell.used, .cell.empty { background: #0b1460; opacity: .55; }
+.cell.empty { opacity: .25; }
+
+/* ---------- scoreboard ---------- */
+.scores {
+    display: flex;
+    gap: .6rem;
+    padding: .6rem 1rem calc(.75rem + env(safe-area-inset-bottom, 0px));
+    overflow-x: auto;
+    background: #050925;
+    border-top: 2px solid #1a2a9a;
+}
+.team {
+    flex: 1 0 9.5rem;
+    max-width: 22rem;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "name name" "score adj";
+    gap: .25rem .5rem;
+    align-items: center;
+    padding: .5rem .7rem;
+    background: var(--board);
+    border: 2px solid transparent;
+    border-radius: .5rem;
+}
+.team.turn { border-color: var(--gold); background: #1a2eb5; }
+.tname {
+    grid-area: name;
+    background: none;
+    border: 0;
+    padding: 0;
+    color: inherit;
+    text-align: left;
+    font-weight: 700;
+    font-size: .95rem;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.team.turn .tname::before { content: "\25B6\00a0"; color: var(--gold); }
+.tscore {
+    grid-area: score;
+    width: 100%;
+    min-width: 0;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px solid #ffffff22;
+    font-family: var(--display);
+    font-size: clamp(1.4rem, 3vw, 2.2rem);
+    color: inherit;
+    padding: 0;
+}
+.tscore.neg { color: #ff9aa0; }
+.tadj { grid-area: adj; display: flex; gap: .3rem; }
+.tadj .btn { width: 2rem; height: 2rem; padding: 0; font-weight: 700; }
+
+/* ---------- dialogs ---------- */
+dialog.dlg { border: 0; padding: 0; max-width: 100vw; color: var(--bs-body-color); }
+dialog.dlg::backdrop { background: #02051acc; }
+
+dialog.clue {
+    width: min(1100px, 96vw);
+    height: min(720px, 92dvh);
+    background: var(--cell);
+    color: #fff;
+    border: 4px solid #0a1466;
+    border-radius: .5rem;
+}
+dialog.clue[open] { display: flex; flex-direction: column; }
+.clue-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    padding: .8rem 1.2rem;
+    background: var(--board);
+    font-family: var(--display);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    font-size: 1.15rem;
+}
+.clue-head .val { color: var(--gold); }
+.clue-body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 1.2rem;
+    padding: 1.2rem 2rem;
+    text-align: center;
+}
+.clue-text {
+    margin: 0;
+    font-family: var(--display);
+    font-size: clamp(1.5rem, 4.2vw, 3.2rem);
+    line-height: 1.25;
+    letter-spacing: .04em;
+    text-transform: uppercase;
+    text-shadow: 0 3px 0 #0007;
+    overflow-wrap: anywhere;
+}
+.answer-text {
+    margin: 0;
+    font-size: clamp(1.3rem, 3.2vw, 2.4rem);
+    font-weight: 800;
+    color: var(--gold);
+    overflow-wrap: anywhere;
+}
+.dd-banner {
+    font-family: var(--display);
+    font-size: clamp(2rem, 7vw, 4.5rem);
+    letter-spacing: .1em;
+    color: var(--gold);
+    text-shadow: 0 4px 0 #000a;
+    animation: bump 1s ease-in-out infinite alternate;
+}
+.dd-banner.sm { font-size: clamp(1.6rem, 5vw, 3rem); }
+@keyframes bump { from { transform: scale(1); } to { transform: scale(1.06); } }
+
+.timer { width: min(520px, 80%); }
+.timer-num { font-family: var(--display); font-size: 1.6rem; letter-spacing: .1em; }
+.timer-bar { height: 10px; background: #0a1466; border-radius: 5px; overflow: hidden; }
+.timer-bar > span { display: block; height: 100%; width: 100%; background: var(--gold); transition: width 1s linear; }
+.timer.timeup .timer-num { color: #ff9aa0; }
+.timer.timeup .timer-bar > span { background: #e5484d; }
+
+.clue-foot { padding: .9rem 1.2rem; background: var(--board); display: flex; flex-direction: column; gap: .7rem; }
+.award { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: center; }
+.award-team { display: flex; align-items: center; gap: .35rem; padding: .3rem .4rem .3rem .7rem; background: #0a1466; border-radius: .5rem; }
+.award-team b { font-size: .9rem; text-transform: uppercase; letter-spacing: .04em; max-width: 10rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.foot-row { display: flex; gap: .6rem; justify-content: center; flex-wrap: wrap; }
+
+.clue .list-group {
+    --bs-list-group-bg: #0a1466;
+    --bs-list-group-color: #fff;
+    --bs-list-group-border-color: #1a2a9a;
+    width: min(640px, 100%);
+    text-align: left;
+}
+.clue .list-group-item b { text-transform: uppercase; letter-spacing: .04em; overflow-wrap: anywhere; }
+
+/* ---------- light panels (setup + editor) ---------- */
+dialog.panel {
+    width: min(720px, 96vw);
+    max-height: 92dvh;
+    background: var(--bs-body-bg);
+    color: var(--bs-body-color);
+    border-radius: .75rem;
+}
+dialog.panel.wide { width: min(980px, 96vw); }
+dialog.panel[open] { display: flex; flex-direction: column; }
+.panel-body { flex: 1; min-height: 0; overflow-y: auto; }
+
+/* ---------- toast ---------- */
+#toast {
+    position: fixed;
+    inset: auto auto 6.5rem 50%;
+    transform: translateX(-50%);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    width: max-content;
+    max-width: min(92vw, 520px);
+    overflow: visible;
+}
+
+@media (max-width: 720px) {
+    .clue-body { padding: 1rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * { animation: none !important; transition: none !important; }
+}

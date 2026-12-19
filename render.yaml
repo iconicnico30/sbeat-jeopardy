@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: sbeat-jeopardy
+    runtime: docker
+    plan: free
+    healthCheckPath: /up
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: APP_DEBUG
+        value: "false"
+      # Generate one locally with: php artisan key:generate --show
+      # Render asks for the value the first time you deploy.
+      - key: APP_KEY
+        sync: false
+      - key: SESSION_DRIVER
+        value: cookie
+      - key: CACHE_STORE
+        value: file
+      - key: QUEUE_CONNECTION
+        value: sync
+      - key: LOG_CHANNEL
+        value: stderr
