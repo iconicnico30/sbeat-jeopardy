@@ -68,18 +68,43 @@
 
     // Helper: count clues
     function getClueCounts() {
-        let total = 0;
-        let used = 0;
-        const board = state.board || { categories: [] };
-        (board.categories || []).forEach((cat, colIdx) => {
-            (cat.clues || []).forEach(clue => {
-                if (clue && clue.question && clue.points) {
-                    total++;
-                    if (state.used[`${colIdx}:${clue.points}`]) used++;
-                }
+        try {
+            let total = 0;
+            let used = 0;
+            const board = state?.board || { categories: [] };
+            (board.categories || []).forEach((cat, colIdx) => {
+                (cat.clues || []).forEach(clue => {
+                    if (clue && clue.question && clue.points) {
+                        total++;
+                        if (state?.used?.[`${colIdx}:${clue.points}`]) used++;
+                    }
+                });
             });
-        });
-        return { total, used };
+            return { total, used };
+        } catch (e) {
+            return { total: 0, used: 0 };
+        }
+    }
+
+    // Helper: get count of played clues (defensive, never throws)
+    function getPlayedCount() {
+        try {
+            const { used } = getClueCounts();
+            return used;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    // Helper: check if game has any progress
+    function hasGameProgress() {
+        try {
+            const playedCount = getPlayedCount();
+            const hasScores = Array.isArray(state?.scores) && state.scores.some(s => s !== 0);
+            return playedCount > 0 || hasScores;
+        } catch (e) {
+            return false;
+        }
     }
 
     function updateProgress() {
@@ -103,26 +128,123 @@
 
     // Initialize
     function init() {
-        loadState();
-        ensureDailyDoubles();
-        displayedScores = state.scores.map(s => Number(s) || 0);
-        lastLeader = findLeader();
-        selectedTeam = Math.min(Math.max(0, state.turn || 0), Math.max(0, state.teamNames.length - 1));
-        updateMuteUI();
-        initParticles();
-        initConfettiPool();
-        renderBoard();
-        renderScoreboard();
-        updateProgress();
-        attachEventListeners();
-        startIdleTwinkle();
-        maybePlayIntro();
+        try {
+            loadState();
+        } catch (e) {
+            console.error('Load state failed:', e);
+        }
+
+        try {
+            ensureDailyDoubles();
+        } catch (e) {
+            console.error('Daily Doubles init failed:', e);
+        }
+
+        try {
+            displayedScores = state.scores.map(s => Number(s) || 0);
+            lastLeader = findLeader();
+            selectedTeam = Math.min(Math.max(0, state.turn || 0), Math.max(0, state.teamNames.length - 1));
+        } catch (e) {
+            console.error('State init failed:', e);
+        }
+
+        try {
+            updateMuteUI();
+        } catch (e) {
+            console.error('Mute UI init failed:', e);
+        }
+
+        try {
+            initParticles();
+        } catch (e) {
+            console.error('Particles init failed:', e);
+        }
+
+        try {
+            initConfettiPool();
+        } catch (e) {
+            console.error('Confetti pool init failed:', e);
+        }
+
+        try {
+            renderBoard();
+        } catch (e) {
+            console.error('Board render failed:', e);
+        }
+
+        try {
+            renderScoreboard();
+        } catch (e) {
+            console.error('Scoreboard render failed:', e);
+        }
+
+        try {
+            updateProgress();
+        } catch (e) {
+            console.error('Progress update failed:', e);
+        }
+
+        try {
+            attachEventListeners();
+        } catch (e) {
+            console.error('Event listeners attach failed:', e);
+        }
+
+        try {
+            startIdleTwinkle();
+        } catch (e) {
+            console.error('Idle twinkle init failed:', e);
+        }
+
+        try {
+            maybePlayIntro();
+        } catch (e) {
+            console.error('Intro play failed:', e);
+        }
 
         // If game was already completed on load, show celebration
-        const counts = getClueCounts();
-        if (counts.total > 0 && counts.used >= counts.total) {
-            celebrationShown = true;
-            setTimeout(() => showCelebration(), 400);
+        try {
+            const counts = getClueCounts();
+            if (counts.total > 0 && counts.used >= counts.total) {
+                celebrationShown = true;
+                setTimeout(() => showCelebration(), 400);
+            }
+        } catch (e) {
+            console.error('Celebration check failed:', e);
+        }
+
+        // Safety net: check if board rendered after 1 second
+        setTimeout(() => {
+            checkBoardRendered();
+        }, 1000);
+    }
+
+    function checkBoardRendered() {
+        const boardEl = document.getElementById('board');
+        const boardContainer = document.querySelector('.board-container');
+        
+        if (!boardEl && boardContainer && !boardContainer.querySelector('.board-error')) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'board-error';
+            errorDiv.innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+                    <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+                    <h3 style="margin: 0 0 12px; color: var(--text-primary);">Board failed to load</h3>
+                    <p style="margin: 0 0 24px;">There was a problem loading the game board.</p>
+                    <button onclick="window.location.reload()" style="
+                        background: var(--brand);
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 12px 24px;
+                        font-size: 16px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    ">Reload Page</button>
+                </div>
+            `;
+            boardContainer.innerHTML = '';
+            boardContainer.appendChild(errorDiv);
         }
     }
 

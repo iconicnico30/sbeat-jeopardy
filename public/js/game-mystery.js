@@ -36,6 +36,27 @@
         return max > 0 ? scores.indexOf(max) : -1;
     }
 
+    // Helper: get count of played tiles (defensive, never throws)
+    function getPlayedCount() {
+        try {
+            if (!Array.isArray(tiles)) return 0;
+            return tiles.filter(t => t && t.used).length;
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    // Helper: check if game has any progress
+    function hasGameProgress() {
+        try {
+            const playedCount = getPlayedCount();
+            const hasScores = Array.isArray(scores) && scores.some(s => s !== 0);
+            return playedCount > 0 || hasScores;
+        } catch (e) {
+            return false;
+        }
+    }
+
     function initParticles() {
         const container = document.getElementById('stageParticles');
         if (!container || REDUCED_MOTION) return;
@@ -501,6 +522,11 @@
         currentClue = null;
         renderBoard();
         renderScoreboard();
+        
+        // Update reset button state
+        if (typeof updateResetButton === 'function') {
+            updateResetButton();
+        }
 
         if (!celebrationShown && tiles.length > 0 && tiles.every(t => t.used)) {
             celebrationShown = true;
@@ -749,8 +775,7 @@
 
             // Update button state based on game progress
             updateResetButton = () => {
-                const answered = data.state.answered_squares || {};
-                const hasProgress = Object.keys(answered).length > 0 || scores.some(s => s !== 0);
+                const hasProgress = hasGameProgress();
                 btnReset.disabled = !hasProgress;
                 btnReset.title = hasProgress ? 'Reset game (Shift+R)' : 'Nothing to reset';
             };
@@ -825,17 +850,85 @@
     }
 
     function init() {
-        updateMuteUI();
-        initParticles();
-        initConfettiPool();
-        renderScoreboard();
-        attachEvents();
+        try {
+            updateMuteUI();
+        } catch (e) {
+            console.error('Mute UI init failed:', e);
+        }
+
+        try {
+            initParticles();
+        } catch (e) {
+            console.error('Particles init failed:', e);
+        }
+
+        try {
+            initConfettiPool();
+        } catch (e) {
+            console.error('Confetti pool init failed:', e);
+        }
+
+        try {
+            renderScoreboard();
+        } catch (e) {
+            console.error('Scoreboard render failed:', e);
+        }
+
+        try {
+            attachEvents();
+        } catch (e) {
+            console.error('Events attach failed:', e);
+        }
+
         if (data.ready) {
-            renderBoard();
-            if (tiles.length > 0 && tiles.every(t => t.used)) {
-                celebrationShown = true;
-                setTimeout(showCelebration, 400);
+            try {
+                renderBoard();
+            } catch (e) {
+                console.error('Board render failed:', e);
             }
+
+            try {
+                if (tiles.length > 0 && tiles.every(t => t.used)) {
+                    celebrationShown = true;
+                    setTimeout(showCelebration, 400);
+                }
+            } catch (e) {
+                console.error('Celebration check failed:', e);
+            }
+        }
+
+        // Safety net: check if board rendered after 1 second
+        setTimeout(() => {
+            checkBoardRendered();
+        }, 1000);
+    }
+
+    function checkBoardRendered() {
+        const boardEl = document.getElementById('mysteryBoard');
+        const boardContainer = document.querySelector('.board-container');
+        
+        if (!boardEl && boardContainer && !boardContainer.querySelector('.board-error')) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'board-error';
+            errorDiv.innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+                    <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+                    <h3 style="margin: 0 0 12px; color: var(--text-primary);">Board failed to load</h3>
+                    <p style="margin: 0 0 24px;">There was a problem loading the game board.</p>
+                    <button onclick="window.location.reload()" style="
+                        background: var(--brand);
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 12px 24px;
+                        font-size: 16px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    ">Reload Page</button>
+                </div>
+            `;
+            boardContainer.innerHTML = '';
+            boardContainer.appendChild(errorDiv);
         }
     }
 
