@@ -200,6 +200,20 @@ class GamePlayController extends Controller
     }
 
     /**
+     * Update game theme (AJAX)
+     */
+    public function updateTheme(Request $request, Game $game)
+    {
+        $validated = $request->validate([
+            'theme' => ['required', 'string', 'in:default,festive'],
+        ]);
+
+        $game->update(['theme' => $validated['theme']]);
+
+        return response()->json(['success' => true]);
+    }
+
+    /**
      * Final Jeopardy view
      */
     public function final(Game $game)

@@ -8,6 +8,8 @@
 @endpush
 
 @section('content')
+@include('partials.festive-decorations')
+
 <!-- Animated Stage Atmosphere (shared with Classic play mode) -->
 <div class="stage-bg" aria-hidden="true">
     <div class="stage-blob stage-blob-blue"></div>
@@ -23,28 +25,106 @@
 <!-- FX Layer -->
 <div class="fx-layer" id="fxLayer" aria-hidden="true"></div>
 
+<!-- Side Panels Container -->
+<div class="side-panels-container" id="sidePanelsContainer">
+    <!-- Left Panel: Game Info -->
+    <aside class="side-panel side-panel-left glass" id="leftPanel">
+        <button type="button" class="panel-toggle" id="leftPanelToggle" aria-label="Toggle left panel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m15 18-6-6 6-6"/>
+            </svg>
+        </button>
+        
+        <div class="panel-content">
+            <h3 class="panel-title">Game Info</h3>
+            
+            <div class="info-block">
+                <div class="info-label">Game</div>
+                <div class="info-value">{{ $game->title }}</div>
+                <div class="mode-chip chip chip-sm">Mystery Tile</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">Progress</div>
+                <div class="progress-ring" id="progressRing">
+                    <svg viewBox="0 0 100 100">
+                        <circle class="ring-bg" cx="50" cy="50" r="45"/>
+                        <circle class="ring-fill" cx="50" cy="50" r="45" id="progressCircle"/>
+                    </svg>
+                    <div class="ring-text" id="progressRingText">0/30</div>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">Current Turn</div>
+                <div class="current-team" id="currentTeamDisplay">
+                    <div class="team-avatar"></div>
+                    <div class="team-name">Not started</div>
+                </div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">Timer</div>
+                <div class="info-value">30 seconds</div>
+            </div>
+
+            <div class="info-block">
+                <div class="info-label">Shortcuts</div>
+                <div class="shortcuts-mini">
+                    <div class="shortcut-item"><kbd>1-6</kbd> Team</div>
+                    <div class="shortcut-item"><kbd>Space</kbd> Reveal</div>
+                    <div class="shortcut-item"><kbd>Shift+R</kbd> Reset</div>
+                    <div class="shortcut-item"><kbd>Shift+S</kbd> Reshuffle</div>
+                    <div class="shortcut-item"><kbd>Esc</kbd> Close</div>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Right Panel: Live Activity -->
+    <aside class="side-panel side-panel-right glass" id="rightPanel">
+        <button type="button" class="panel-toggle" id="rightPanelToggle" aria-label="Toggle right panel">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </button>
+        
+        <div class="panel-content">
+            <h3 class="panel-title">Live Activity</h3>
+            
+            <div class="activity-feed" id="activityFeed">
+                <div class="activity-empty">No activity yet</div>
+            </div>
+
+            <h4 class="panel-subtitle">Leaderboard</h4>
+            <div class="mini-leaderboard" id="miniLeaderboard">
+                <div class="leaderboard-empty">No scores yet</div>
+            </div>
+        </div>
+    </aside>
+</div>
+
 <div class="play-container" id="playContainer">
     <!-- Header -->
     <header class="play-header glass" id="playHeader">
         <div class="header-left">
             <a href="{{ route('games.index') }}" class="btn btn-ghost btn-sm header-back">← Back</a>
             <div class="title-block">
-                <div class="title-row">
-                    <h1 class="game-title">{{ $game->title }}</h1>
-                    <span class="chip mystery-chip">MYSTERY TILE</span>
-                </div>
-                <div class="progress-wrap" aria-label="Game progress">
-                    <div class="progress-track">
-                        <div class="progress-fill" id="progressFill"></div>
-                    </div>
-                    <span class="progress-text" id="progressText">0 / 30 tiles played</span>
-                </div>
+                <h1 class="game-title" title="{{ $game->title }}">{{ $game->title }}</h1>
+                <span class="chip mystery-chip">MYSTERY TILE</span>
             </div>
+        </div>
+
+        <div class="progress-wrap" aria-label="Game progress">
+            <div class="progress-track">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span class="progress-text" id="progressText">0 / 30 tiles played</span>
         </div>
 
         <div class="header-actions" id="headerActions">
             @if($ready)
-                <button type="button" class="btn btn-secondary btn-sm" id="btnReshuffle" title="Reshuffle tiles">
+                <button type="button" class="btn btn-secondary btn-sm" id="btnReshuffle" title="Reshuffle tiles (Shift+S)">
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                         <polyline points="16 3 21 3 21 8"/>
                         <line x1="4" y1="20" x2="21" y2="3"/>
@@ -52,14 +132,18 @@
                         <line x1="15" y1="15" x2="21" y2="21"/>
                         <line x1="4" y1="4" x2="9" y2="9"/>
                     </svg>
-                    Reshuffle
+                    <span class="btn-label">Reshuffle</span>
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="btnReset" title="Reset game (Shift+R)" disabled>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/>
+                        <path d="M21 3v5h-5"/>
+                        <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/>
+                    </svg>
+                    <span class="btn-label">Reset</span>
                 </button>
             @endif
-            <button type="button" class="btn-icon btn-secondary" id="btnFinal" title="Final Jeopardy" aria-label="Final Jeopardy">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>
-                </svg>
-            </button>
+            <div class="header-divider"></div>
             <button type="button" class="btn-icon btn-secondary" id="btnMute" title="Toggle sound" aria-label="Toggle sound" aria-pressed="false">
                 <svg id="iconSoundOn" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
@@ -77,11 +161,34 @@
                 </svg>
             </button>
             <a href="{{ route('games.edit', $game) }}" class="btn btn-ghost btn-sm header-edit">Edit Game</a>
-            <button type="button" class="btn btn-ghost btn-sm" id="btnMenu" title="Reset game" aria-label="Reset game">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
-                </svg>
-            </button>
+            
+            <!-- Game Menu Dropdown -->
+            <div class="menu-dropdown-wrap">
+                <button type="button" class="btn btn-ghost btn-sm" id="btnMenu" title="Game menu" aria-label="Game menu" aria-expanded="false" aria-haspopup="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/>
+                    </svg>
+                </button>
+                <div class="menu-dropdown glass" id="menuDropdown" hidden>
+                    <div class="menu-section">
+                        <div class="menu-label">Theme</div>
+                        <label class="menu-item menu-radio">
+                            <input type="radio" name="theme" value="default" {{ ($game->theme ?? 'festive') === 'default' ? 'checked' : '' }}>
+                            <span>Classic</span>
+                        </label>
+                        <label class="menu-item menu-radio">
+                            <input type="radio" name="theme" value="festive" {{ ($game->theme ?? 'festive') === 'festive' ? 'checked' : '' }}>
+                            <span>🎉 Festive</span>
+                        </label>
+                    </div>
+                    <div class="menu-section">
+                        <label class="menu-item menu-checkbox">
+                            <input type="checkbox" id="menuEffectsToggle" checked>
+                            <span>Festive effects</span>
+                        </label>
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
 

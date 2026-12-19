@@ -37,6 +37,7 @@ class GameEditorController extends Controller
             'mode' => ['nullable', 'in:classic,mystery_tile'],
             'category_display' => ['nullable', 'in:hidden,color,name'],
             'points_reveal' => ['nullable', 'in:on_open,visible'],
+            'theme' => ['nullable', 'string', 'in:default,festive'],
         ]);
 
         $boardData = json_decode($validated['board_data'], true);
@@ -53,6 +54,9 @@ class GameEditorController extends Controller
         }
         if (isset($validated['points_reveal'])) {
             $updatePayload['points_reveal'] = $validated['points_reveal'];
+        }
+        if (isset($validated['theme'])) {
+            $updatePayload['theme'] = $validated['theme'];
         }
 
         $game->update($updatePayload);

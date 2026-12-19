@@ -55,6 +55,13 @@
                         </select>
                     </div>
                     <div>
+                        <label class="label" for="themeSelect">Theme</label>
+                        <select name="theme" id="themeSelect" class="select">
+                            <option value="festive" {{ old('theme', $game->theme ?? 'festive') === 'festive' ? 'selected' : '' }}>🎉 Festive</option>
+                            <option value="default" {{ old('theme', $game->theme) === 'default' ? 'selected' : '' }}>Classic</option>
+                        </select>
+                    </div>
+                    <div>
                         <label class="label" for="timerInput">Timer (seconds)</label>
                         <input type="number" id="timerInput" class="input" min="5" max="300" value="30">
                     </div>

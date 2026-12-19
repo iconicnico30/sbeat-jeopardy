@@ -1,0 +1,733 @@
+/* ============================================
+   SBEAT JEOPARDY - THEME SYSTEM
+   Reusable theme framework with CSS variable overrides
+   ============================================ */
+
+/* ============================================
+   DEFAULT THEME (Original Modern Look)
+   ============================================ */
+
+html[data-theme="default"] {
+    --bg-0: #070b1f;
+    --bg-1: #0d1536;
+    --surface: rgba(255, 255, 255, 0.06);
+    --border: rgba(255, 255, 255, 0.12);
+    --text: #f4f6ff;
+    --text-dim: #9aa6d1;
+    --accent: #ffc83d;
+    --brand: #4f7cff;
+    --brand-2: #7c5cff;
+    --good: #2ee6a6;
+    --bad: #ff5d73;
+    
+    /* Festive tokens (unused in default) */
+    --festive-1: transparent;
+    --festive-2: transparent;
+    --festive-3: transparent;
+    --festive-4: transparent;
+    --festive-5: transparent;
+    --glow: rgba(79, 124, 255, 0.4);
+}
+
+/* ============================================
+   FESTIVE THEME (Vibrant Celebration)
+   Deep indigo-navy base with hot celebration accents
+   ============================================ */
+
+html[data-theme="festive"],
+html:not([data-theme]) {
+    /* Base colors - Deep indigo-navy */
+    --bg-0: #0a0f2e;
+    --bg-1: #1a1147;
+    --surface: rgba(255, 255, 255, 0.08);
+    --border: rgba(255, 255, 255, 0.15);
+    
+    /* Text with enhanced contrast */
+    --text: #ffffff;
+    --text-dim: #b8bce8;
+    
+    /* Primary accent - Gold */
+    --accent: #ffc83d;
+    
+    /* Brand colors - Vibrant */
+    --brand: #4f9dff; /* Sky blue */
+    --brand-2: #8b5cf6; /* Violet */
+    
+    /* Semantic colors */
+    --good: #1ed6c0; /* Teal */
+    --bad: #ff4d8d; /* Hot pink */
+    
+    /* Festive celebration palette */
+    --festive-1: #ff4d8d; /* Hot pink */
+    --festive-2: #ff9f1c; /* Orange */
+    --festive-3: #ffc83d; /* Gold */
+    --festive-4: #1ed6c0; /* Teal */
+    --festive-5: #8b5cf6; /* Violet */
+    --festive-6: #4f9dff; /* Sky blue */
+    
+    /* Enhanced glow */
+    --glow: rgba(255, 157, 28, 0.5);
+}
+
+/* ============================================
+   FESTIVE DECORATIONS LAYER
+   Only visible when data-festive-effects="true"
+   ============================================ */
+
+.festive-decorations {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.6s ease;
+}
+
+html[data-festive-effects="true"] .festive-decorations {
+    opacity: 1;
+}
+
+/* Hide decorations completely when disabled */
+html[data-festive-effects="false"] .festive-decorations,
+html[data-theme="default"] .festive-decorations {
+    display: none;
+}
+
+/* ============================================
+   1. BACKGROUND ENHANCEMENTS
+   ============================================ */
+
+html[data-theme="festive"] body::before {
+    background: 
+        radial-gradient(ellipse 85% 60% at 50% -25%, rgba(255, 77, 141, 0.18), transparent),
+        radial-gradient(circle at 92% 88%, rgba(139, 92, 246, 0.16), transparent 55%),
+        radial-gradient(circle at 8% 82%, rgba(30, 214, 192, 0.14), transparent 45%),
+        radial-gradient(circle at 50% 50%, rgba(255, 159, 28, 0.08), transparent 60%);
+}
+
+/* Confetti pattern overlay */
+.festive-pattern {
+    position: absolute;
+    inset: 0;
+    background-image: 
+        radial-gradient(circle, rgba(255, 200, 61, 0.15) 1px, transparent 1px),
+        radial-gradient(circle, rgba(255, 77, 141, 0.12) 1px, transparent 1px),
+        radial-gradient(circle, rgba(30, 214, 192, 0.1) 1px, transparent 1px);
+    background-size: 48px 48px, 72px 72px, 96px 96px;
+    background-position: 0 0, 24px 36px, 12px 60px;
+    opacity: 0.4;
+}
+
+/* Twinkling stars */
+.festive-stars {
+    position: absolute;
+    inset: 0;
+}
+
+.star {
+    position: absolute;
+    width: 3px;
+    height: 3px;
+    background: white;
+    border-radius: 50%;
+    box-shadow: 0 0 6px rgba(255, 255, 255, 0.8);
+    animation: starTwinkle 3s ease-in-out infinite;
+    animation-delay: calc(var(--delay, 0) * 1s);
+}
+
+.star.sparkle {
+    width: 0;
+    height: 0;
+    background: transparent;
+    animation: sparkleTwinkle 4s ease-in-out infinite;
+    animation-delay: calc(var(--delay, 0) * 1s);
+}
+
+.star.sparkle::before {
+    content: '';
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    left: -4px;
+    top: -4px;
+    background: linear-gradient(45deg, #ffc83d 0%, #ff9f1c 50%, #ffc83d 100%);
+    clip-path: polygon(
+        50% 0%,
+        61% 35%,
+        98% 35%,
+        68% 57%,
+        79% 91%,
+        50% 70%,
+        21% 91%,
+        32% 57%,
+        2% 35%,
+        39% 35%
+    );
+    filter: drop-shadow(0 0 4px rgba(255, 200, 61, 0.9));
+}
+
+@keyframes starTwinkle {
+    0%, 100% { opacity: 0.3; transform: scale(0.8); }
+    50% { opacity: 1; transform: scale(1.2); }
+}
+
+@keyframes sparkleTwinkle {
+    0%, 100% { opacity: 0.4; transform: scale(0.7) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1) rotate(180deg); }
+}
+
+/* ============================================
+   2. BUNTING (Triangular Pennant Flags)
+   ============================================ */
+
+.bunting-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 80px;
+    overflow: hidden;
+    z-index: 2;
+}
+
+.bunting-wire {
+    position: absolute;
+    top: 12px;
+    left: -5%;
+    right: -5%;
+    height: 2px;
+    background: linear-gradient(90deg, 
+        transparent,
+        rgba(255, 255, 255, 0.3) 10%,
+        rgba(255, 255, 255, 0.3) 90%,
+        transparent
+    );
+}
+
+.bunting-flag {
+    position: absolute;
+    top: 14px;
+    width: 45px;
+    height: 55px;
+    transform-origin: 50% 0;
+    animation: flagWave 4s ease-in-out infinite;
+    animation-delay: calc(var(--index, 0) * 0.15s);
+}
+
+.bunting-flag::before {
+    content: '';
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    background: var(--flag-color, #ff4d8d);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+}
+
+@keyframes flagWave {
+    0%, 100% { transform: skewX(-3deg); }
+    50% { transform: skewX(3deg); }
+}
+
+/* Hide bunting on small screens */
+@media (max-width: 900px) {
+    .bunting-container {
+        display: none;
+    }
+}
+
+/* ============================================
+   3. STRING LIGHTS
+   ============================================ */
+
+.string-lights {
+    position: absolute;
+    bottom: 100%;
+    left: 0;
+    right: 0;
+    height: 40px;
+    display: flex;
+    justify-content: space-evenly;
+    align-items: center;
+    padding: 0 20px;
+}
+
+.light-wire {
+    position: absolute;
+    top: 8px;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(255, 255, 255, 0.2);
+}
+
+.light-bulb {
+    position: relative;
+    width: 14px;
+    height: 18px;
+    background: var(--bulb-color, #ffc83d);
+    border-radius: 50% 50% 45% 45%;
+    box-shadow: 
+        0 0 12px var(--bulb-color, #ffc83d),
+        inset 0 -2px 4px rgba(0, 0, 0, 0.3);
+    animation: bulbTwinkle 2s ease-in-out infinite;
+    animation-delay: calc(var(--index, 0) * 0.12s);
+    z-index: 1;
+}
+
+.light-bulb::before {
+    content: '';
+    position: absolute;
+    top: -4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 6px;
+    height: 4px;
+    background: #333;
+    border-radius: 2px;
+}
+
+@keyframes bulbTwinkle {
+    0%, 100% { opacity: 0.7; filter: brightness(0.9); }
+    50% { opacity: 1; filter: brightness(1.2); }
+}
+
+/* ============================================
+   4. BALLOONS
+   ============================================ */
+
+.balloon-container {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+}
+
+.balloon {
+    position: absolute;
+    width: 50px;
+    height: 65px;
+    bottom: -80px;
+    animation: balloonFloat calc(8s + var(--delay, 0) * 1s) ease-in-out infinite;
+    animation-delay: calc(var(--delay, 0) * 1.5s);
+}
+
+.balloon-body {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    background: var(--balloon-color, #ff4d8d);
+    border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+    box-shadow: 
+        inset -8px -12px 12px rgba(0, 0, 0, 0.15),
+        0 8px 20px rgba(0, 0, 0, 0.3);
+}
+
+.balloon-body::before {
+    content: '';
+    position: absolute;
+    top: 15%;
+    left: 20%;
+    width: 18px;
+    height: 20px;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 50%;
+    filter: blur(3px);
+}
+
+.balloon-string {
+    position: absolute;
+    top: 100%;
+    left: 50%;
+    width: 1px;
+    height: 60px;
+    background: rgba(255, 255, 255, 0.4);
+    transform-origin: 50% 0;
+}
+
+@keyframes balloonFloat {
+    0% {
+        transform: translateY(0) translateX(0) rotate(-2deg);
+    }
+    25% {
+        transform: translateY(-25vh) translateX(15px) rotate(2deg);
+    }
+    50% {
+        transform: translateY(-50vh) translateX(-10px) rotate(-3deg);
+    }
+    75% {
+        transform: translateY(-75vh) translateX(20px) rotate(2deg);
+    }
+    100% {
+        transform: translateY(-110vh) translateX(0) rotate(0deg);
+    }
+}
+
+/* Hide balloons on small screens and position on sides */
+@media (max-width: 900px) {
+    .balloon-container {
+        display: none;
+    }
+}
+
+@media (min-width: 901px) {
+    .balloon:nth-child(odd) {
+        left: 5%;
+    }
+    .balloon:nth-child(even) {
+        right: 5%;
+    }
+}
+
+/* ============================================
+   5. STREAMERS
+   ============================================ */
+
+.streamer {
+    position: absolute;
+    top: 0;
+    width: 20px;
+    height: 180px;
+    transform-origin: 50% 0;
+    animation: streamerSway 3.5s ease-in-out infinite;
+}
+
+.streamer.left {
+    left: 8%;
+    animation-delay: 0s;
+}
+
+.streamer.right {
+    right: 8%;
+    animation-delay: 0.5s;
+}
+
+.streamer-ribbon {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(
+        180deg,
+        var(--streamer-color-1, #ff4d8d) 0%,
+        var(--streamer-color-2, #ff9f1c) 50%,
+        var(--streamer-color-1, #ff4d8d) 100%
+    );
+    border-radius: 10px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+    clip-path: polygon(
+        0% 0%, 100% 0%,
+        95% 15%, 100% 30%,
+        90% 45%, 100% 60%,
+        95% 75%, 100% 90%,
+        50% 100%, 0% 90%,
+        5% 75%, 0% 60%,
+        10% 45%, 0% 30%,
+        5% 15%
+    );
+}
+
+@keyframes streamerSway {
+    0%, 100% { transform: rotate(-4deg); }
+    50% { transform: rotate(4deg); }
+}
+
+/* Hide streamers on small screens */
+@media (max-width: 900px) {
+    .streamer {
+        display: none;
+    }
+}
+
+/* ============================================
+   6. CONFETTI DRIZZLE
+   ============================================ */
+
+.confetti-drizzle {
+    position: absolute;
+    inset: 0;
+}
+
+.confetti-piece {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    top: -20px;
+    background: var(--confetti-color, #ffc83d);
+    opacity: 0.7;
+    animation: confettiFall calc(10s + var(--delay, 0) * 2s) linear infinite;
+    animation-delay: calc(var(--delay, 0) * -1s);
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.7;
+    }
+    90% {
+        opacity: 0.5;
+    }
+    100% {
+        transform: translateY(110vh) translateX(calc(var(--drift, 0) * 60px)) rotate(calc(var(--spin, 1) * 720deg));
+        opacity: 0;
+    }
+}
+
+/* ============================================
+   7. CORNER DETAILS
+   ============================================ */
+
+.corner-detail {
+    position: absolute;
+    width: 120px;
+    height: 120px;
+    opacity: 0.15;
+    pointer-events: none;
+}
+
+.corner-detail.top-left {
+    top: 0;
+    left: 0;
+}
+
+.corner-detail.top-right {
+    top: 0;
+    right: 0;
+    transform: scaleX(-1);
+}
+
+.corner-detail.bottom-left {
+    bottom: 0;
+    left: 0;
+    transform: scaleY(-1);
+}
+
+.corner-detail.bottom-right {
+    bottom: 0;
+    right: 0;
+    transform: scale(-1);
+}
+
+/* Starburst SVG pattern */
+.corner-detail svg {
+    width: 100%;
+    height: 100%;
+    fill: var(--festive-3);
+    filter: drop-shadow(0 0 8px var(--glow));
+}
+
+/* ============================================
+   REDUCED MOTION SUPPORT
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+    .bunting-flag,
+    .light-bulb,
+    .balloon,
+    .streamer,
+    .confetti-piece,
+    .star,
+    .stage-blob,
+    .stage-spotlight {
+        animation: none !important;
+    }
+    
+    .balloon {
+        display: none;
+    }
+    
+    .confetti-drizzle {
+        display: none;
+    }
+}
+
+/* Also disable when festive-effects is off */
+html[data-festive-effects="false"] .bunting-flag,
+html[data-festive-effects="false"] .light-bulb,
+html[data-festive-effects="false"] .balloon,
+html[data-festive-effects="false"] .streamer,
+html[data-festive-effects="false"] .confetti-piece,
+html[data-festive-effects="false"] .star {
+    animation: none !important;
+}
+
+html[data-festive-effects="false"] .balloon,
+html[data-festive-effects="false"] .confetti-drizzle {
+    display: none;
+}
+
+/* ============================================
+   FESTIVE ENHANCEMENTS FOR GAME ELEMENTS
+   ============================================ */
+
+/* Title shimmer in festive theme */
+html[data-theme="festive"] .game-title {
+    position: relative;
+    background: linear-gradient(
+        90deg,
+        var(--festive-1) 0%,
+        var(--festive-2) 20%,
+        var(--festive-3) 40%,
+        var(--festive-4) 60%,
+        var(--festive-5) 80%,
+        var(--festive-1) 100%
+    );
+    background-size: 200% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: rainbowShimmer 6s linear infinite;
+}
+
+@keyframes rainbowShimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+}
+
+/* Sparkle accent on first letter */
+html[data-theme="festive"] .game-title::before {
+    content: '✨';
+    position: absolute;
+    left: -32px;
+    top: 50%;
+    transform: translateY(-50%);
+    font-size: 24px;
+    animation: sparkleRotate 4s ease-in-out infinite;
+}
+
+@keyframes sparkleRotate {
+    0%, 100% { transform: translateY(-50%) rotate(0deg) scale(1); }
+    50% { transform: translateY(-50%) rotate(180deg) scale(1.2); }
+}
+
+
+/* ============================================
+   FESTIVE LAYER - FIXED OVERLAY (NO LAYOUT IMPACT)
+   Root cause fix for Problem 1: Decorations must not affect layout
+   ============================================ */
+
+.festive-layer {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+/* Hide decorations when effects are disabled */
+[data-festive-effects="false"] .festive-layer {
+    display: none !important;
+}
+
+/* All decoration containers inside are absolutely positioned */
+.festive-layer > * {
+    position: absolute;
+}
+
+/* Bunting across the top */
+.festive-bunting {
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    z-index: 1;
+}
+
+/* String lights */
+.festive-lights {
+    top: 72px;
+    left: 0;
+    right: 0;
+    height: 40px;
+    z-index: 1;
+}
+
+/* Sparkles scattered across screen */
+.festive-sparkles {
+    inset: 0;
+    z-index: 1;
+}
+
+.festive-sparkles .sparkle {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    background: radial-gradient(circle, var(--festive-3) 0%, transparent 70%);
+    border-radius: 50%;
+    animation: sparkleTwinkle 3s ease-in-out infinite;
+    will-change: opacity;
+}
+
+@keyframes sparkleTwinkle {
+    0%, 100% { opacity: 0.2; transform: scale(0.8); }
+    50% { opacity: 0.8; transform: scale(1.2); }
+}
+
+/* Balloons (margins only, hidden under 1000px) */
+.festive-balloons {
+    inset: 0;
+    z-index: 1;
+}
+
+@media (max-width: 1000px) {
+    .festive-balloons {
+        display: none;
+    }
+}
+
+/* Confetti container */
+.festive-confetti {
+    inset: 0;
+    z-index: 2;
+}
+
+.festive-confetti .confetti-piece {
+    position: absolute;
+    width: 8px;
+    height: 12px;
+    background: var(--festive-1);
+    animation: confettiFall 4s linear forwards;
+    will-change: transform, opacity;
+}
+
+@keyframes confettiFall {
+    0% {
+        transform: translateY(0) rotate(0deg);
+        opacity: 1;
+    }
+    100% {
+        transform: translateY(100vh) translateX(var(--confetti-drift, 0px)) rotate(var(--confetti-rotation, 360deg));
+        opacity: 0;
+    }
+}
+
+/* Corner starbursts */
+.festive-corners {
+    inset: 0;
+    z-index: 1;
+}
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .festive-layer {
+        display: none !important;
+    }
+    
+    .sparkle,
+    .confetti-piece {
+        animation: none !important;
+    }
+}
+
+
+/* Decoration animations */
+@keyframes flagWave {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    50% { transform: translateY(-3px) rotate(2deg); }
+}
+
+@keyframes bulbTwinkle {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+}

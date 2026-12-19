@@ -29,6 +29,7 @@ class Game extends Model
         'mode',
         'category_display',
         'points_reveal',
+        'theme',
     ];
 
     protected $casts = [

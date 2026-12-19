@@ -321,4 +321,216 @@
     } else {
         init();
     }
+
+    // ============================================
+    // PAGE ENHANCEMENTS
+    // ============================================
+
+    // Stat counter animation
+    function animateStats() {
+        const stats = document.querySelectorAll('.stat-value[data-target]');
+        stats.forEach(stat => {
+            const target = parseInt(stat.dataset.target) || 0;
+            const duration = 600;
+            const start = 0;
+            const startTime = performance.now();
+
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const eased = 1 - Math.pow(1 - progress, 3); // Ease out cubic
+                const current = Math.floor(start + (target - start) * eased);
+                stat.textContent = current;
+
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                } else {
+                    stat.textContent = target;
+                }
+            }
+
+            requestAnimationFrame(update);
+        });
+    }
+
+    // Quick start panel toggle
+    function initQuickStartPanel() {
+        const panel = document.getElementById('quickStartPanel');
+        const toggle = document.getElementById('quickStartToggle');
+        
+        if (!panel || !toggle) return;
+
+        try {
+            const collapsed = safeGet('quickstart-collapsed') === 'true';
+            if (collapsed) {
+                panel.classList.add('collapsed');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+        } catch (e) {
+            console.warn('Quick start state not loaded');
+        }
+
+        toggle.addEventListener('click', () => {
+            const isCollapsed = panel.classList.toggle('collapsed');
+            toggle.setAttribute('aria-expanded', !isCollapsed);
+            try {
+                safeSet('quickstart-collapsed', isCollapsed);
+            } catch (e) {
+                // Storage not available
+            }
+        });
+    }
+
+    // Initialize festive decorations for games page
+    function initGamesPageDecorations() {
+        if (document.documentElement.dataset.festiveEffects === 'false') return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        try {
+            // Bunting
+            if (window.FestiveTheme && typeof window.FestiveTheme.initBunting === 'function') {
+                window.FestiveTheme.initBunting();
+            }
+
+            // String lights
+            if (window.FestiveTheme && typeof window.FestiveTheme.initStringLights === 'function') {
+                window.FestiveTheme.initStringLights();
+            }
+
+            // Balloons
+            initBalloons();
+
+            // Floating tiles
+            initFloatingTiles();
+
+            // Confetti cannons
+            initConfettiCannons();
+
+            // Bottom wave
+            initBottomWave();
+        } catch (e) {
+            console.warn('Festive decorations init error:', e);
+        }
+    }
+
+    function initBalloons() {
+        const leftContainer = document.querySelector('.festive-balloons-left');
+        const rightContainer = document.querySelector('.festive-balloons-right');
+        
+        if (!leftContainer || !rightContainer) return;
+        if (window.innerWidth < 1100) return;
+
+        const colors = ['#ff4d8d', '#ff9f1c', '#ffc83d', '#1ed6c0', '#8b5cf6', '#4f9dff'];
+        const positions = [
+            { top: '15%', delay: 0 },
+            { top: '35%', delay: 2 },
+            { top: '55%', delay: 4 },
+            { top: '75%', delay: 1 }
+        ];
+
+        [leftContainer, rightContainer].forEach((container, side) => {
+            positions.forEach((pos, i) => {
+                const balloon = document.createElement('div');
+                balloon.className = 'balloon';
+                balloon.style.top = pos.top;
+                balloon.style.left = side === 0 ? '20px' : 'auto';
+                balloon.style.right = side === 1 ? '20px' : 'auto';
+                balloon.style.background = colors[i % colors.length];
+                balloon.style.animation = `balloonBob ${6 + i}s ease-in-out ${pos.delay}s infinite`;
+                balloon.style.boxShadow = `0 0 20px ${colors[i % colors.length]}`;
+                container.appendChild(balloon);
+            });
+        });
+    }
+
+    function initFloatingTiles() {
+        const container = document.querySelector('.festive-floating-tiles');
+        if (!container) return;
+        if (window.innerWidth < 1100) return;
+
+        const labels = ['100', '200', '300', '400', '500', '?', '1', '5'];
+        const count = 12;
+
+        for (let i = 0; i < count; i++) {
+            const tile = document.createElement('div');
+            tile.className = 'floating-tile';
+            tile.textContent = labels[i % labels.length];
+            tile.style.left = `${10 + Math.random() * 80}%`;
+            tile.style.animationDelay = `${Math.random() * 15}s`;
+            tile.style.animationDuration = `${12 + Math.random() * 6}s`;
+            container.appendChild(tile);
+        }
+    }
+
+    function initConfettiCannons() {
+        const container = document.querySelector('.festive-confetti-cannons');
+        if (!container) return;
+
+        // Add cannon icons at sides
+        const leftCannon = document.createElement('div');
+        leftCannon.style.cssText = 'position:absolute;left:40px;bottom:20px;font-size:32px;';
+        leftCannon.textContent = '🎉';
+        container.appendChild(leftCannon);
+
+        const rightCannon = document.createElement('div');
+        rightCannon.style.cssText = 'position:absolute;right:40px;bottom:20px;font-size:32px;';
+        rightCannon.textContent = '🎊';
+        container.appendChild(rightCannon);
+
+        // Puff confetti periodically
+        setInterval(() => {
+            if (window.FestiveTheme && typeof window.FestiveTheme.confettiBurst === 'function') {
+                window.FestiveTheme.confettiBurst({ count: 15, origin: { x: 10, y: 90 } });
+                setTimeout(() => {
+                    window.FestiveTheme.confettiBurst({ count: 15, origin: { x: 90, y: 90 } });
+                }, 200);
+            }
+        }, 8000);
+    }
+
+    function initBottomWave() {
+        const container = document.querySelector('.festive-bottom-wave');
+        if (!container) return;
+
+        const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        svg.setAttribute('width', '100%');
+        svg.setAttribute('height', '60');
+        svg.setAttribute('viewBox', '0 0 1200 60');
+        svg.setAttribute('preserveAspectRatio', 'none');
+        svg.style.position = 'absolute';
+        svg.style.bottom = '0';
+
+        const wave = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        wave.setAttribute('d', 'M0,30 Q300,10 600,30 T1200,30 L1200,60 L0,60 Z');
+        wave.setAttribute('fill', 'rgba(79, 157, 255, 0.1)');
+        wave.style.animation = 'waveMove 8s ease-in-out infinite';
+
+        svg.appendChild(wave);
+        container.appendChild(svg);
+    }
+
+    // Add CSS animations dynamically
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes balloonBob {
+            0%, 100% { transform: translateY(0) rotate(-2deg); }
+            50% { transform: translateY(-20px) rotate(2deg); }
+        }
+        @keyframes waveMove {
+            0%, 100% { transform: translateX(0); }
+            50% { transform: translateX(-50px); }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Initialize everything
+    document.addEventListener('DOMContentLoaded', () => {
+        animateStats();
+        initQuickStartPanel();
+        
+        setTimeout(() => {
+            initGamesPageDecorations();
+        }, 100);
+    });
+
 })();

@@ -1,15 +1,29 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="festive" data-festive-effects="true">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>My Games - SBEAT Jeopardy</title>
     <link rel="stylesheet" href="{{ asset('css/game-base.css') }}?v={{ filemtime(public_path('css/game-base.css')) }}">
+    <link rel="stylesheet" href="{{ asset('css/themes.css') }}?v={{ filemtime(public_path('css/themes.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/loading.css') }}?v={{ filemtime(public_path('css/loading.css')) }}">
     <link rel="stylesheet" href="{{ asset('css/games.css') }}?v={{ filemtime(public_path('css/games.css')) }}">
 </head>
 <body @if(session('success')) data-flash-success="{{ session('success') }}" @endif>
+    <!-- Festive Decorations Layer -->
+    <div class="festive-layer" aria-hidden="true">
+        <div class="festive-bunting"></div>
+        <div class="festive-lights"></div>
+        <div class="festive-balloons-left"></div>
+        <div class="festive-balloons-right"></div>
+        <div class="festive-streamers"></div>
+        <div class="festive-floating-tiles"></div>
+        <div class="festive-confetti-cannons"></div>
+        <div class="festive-bottom-wave"></div>
+        <div class="festive-card-glow"></div>
+    </div>
+
     <!-- Modern Ambient Background -->
     <div class="ambient-bg" aria-hidden="true">
         <div class="ambient-blob blob-blue"></div>
@@ -337,6 +351,150 @@
                 </div>
             </div>
         @endif
+
+        @php
+            // Calculate stats
+            $totalGames = $games->total();
+            $totalClues = $games->getCollection()->sum('question_count');
+            $allTeams = collect();
+            foreach($games->getCollection() as $game) {
+                $teams = $game->board_data['teams'] ?? [];
+                foreach($teams as $team) {
+                    if (!empty($team['name'])) {
+                        $allTeams->push($team['name']);
+                    }
+                }
+            }
+            $uniqueTeams = $allTeams->unique()->count();
+            $lastGame = $games->getCollection()->sortByDesc('updated_at')->first();
+            $lastPlayed = $lastGame ? $lastGame->updated_at->diffForHumans() : 'Never';
+        @endphp
+
+        <!-- Stats Strip -->
+        <div class="stats-strip">
+            <div class="stat-card glass">
+                <svg class="stat-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+                <div class="stat-content">
+                    <div class="stat-value" data-target="{{ $totalGames }}">0</div>
+                    <div class="stat-label">Total Games</div>
+                </div>
+            </div>
+
+            <div class="stat-card glass">
+                <svg class="stat-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="9"/>
+                    <path d="M9.5 9a2.5 2.5 0 0 1 4.9.8c0 1.6-2.4 2.1-2.4 3.7"/>
+                    <circle cx="12" cy="17" r="0.6" fill="currentColor"/>
+                </svg>
+                <div class="stat-content">
+                    <div class="stat-value" data-target="{{ $totalClues }}">0</div>
+                    <div class="stat-label">Total Clues</div>
+                </div>
+            </div>
+
+            <div class="stat-card glass">
+                <svg class="stat-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                </svg>
+                <div class="stat-content">
+                    <div class="stat-value" data-target="{{ $uniqueTeams }}">0</div>
+                    <div class="stat-label">Unique Teams</div>
+                </div>
+            </div>
+
+            <div class="stat-card glass">
+                <svg class="stat-icon" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <circle cx="12" cy="12" r="10"/>
+                    <path d="M12 6v6l4 2"/>
+                </svg>
+                <div class="stat-content">
+                    <div class="stat-value stat-value-text">{{ $lastPlayed }}</div>
+                    <div class="stat-label">Last Activity</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Start Panel -->
+        <div class="quick-start-panel glass" id="quickStartPanel">
+            <div class="quick-start-header">
+                <h3 class="quick-start-title">How it works</h3>
+                <button type="button" class="quick-start-toggle" id="quickStartToggle" aria-label="Toggle quick start panel" aria-expanded="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="m18 15-6-6-6 6"/>
+                    </svg>
+                </button>
+            </div>
+            <div class="quick-start-content" id="quickStartContent">
+                <div class="quick-start-steps">
+                    <div class="quick-step">
+                        <div class="step-icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                                <path d="M14 2v6h6"/>
+                                <line x1="16" y1="13" x2="8" y2="13"/>
+                                <line x1="16" y1="17" x2="8" y2="17"/>
+                                <line x1="10" y1="9" x2="8" y2="9"/>
+                            </svg>
+                        </div>
+                        <div class="step-number">1</div>
+                        <div class="step-text">Create or import questions</div>
+                    </div>
+
+                    <svg class="step-connector" viewBox="0 0 100 2" preserveAspectRatio="none">
+                        <line x1="0" y1="1" x2="100" y2="1" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+                    </svg>
+
+                    <div class="quick-step">
+                        <div class="step-icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                                <circle cx="9" cy="7" r="4"/>
+                                <path d="M23 21v-2a4 4 0 0 0-3-3.87"/>
+                                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+                            </svg>
+                        </div>
+                        <div class="step-number">2</div>
+                        <div class="step-text">Add your teams</div>
+                    </div>
+
+                    <svg class="step-connector" viewBox="0 0 100 2" preserveAspectRatio="none">
+                        <line x1="0" y1="1" x2="100" y2="1" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4"/>
+                    </svg>
+
+                    <div class="quick-step">
+                        <div class="step-icon">
+                            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="5 3 19 12 5 21 5 3" fill="currentColor"/>
+                            </svg>
+                        </div>
+                        <div class="step-number">3</div>
+                        <div class="step-text">Press Play</div>
+                    </div>
+                </div>
+
+                <div class="quick-start-actions">
+                    <a href="/sample.xlsx" class="quick-start-link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Download Excel template
+                    </a>
+                    <a href="{{ route('games.create') }}" class="btn-create-gold btn-sm">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                        Create new game
+                    </a>
+                </div>
+            </div>
+        </div>
     </div>
 
     <!-- Delete Confirmation Modal -->
@@ -356,6 +514,7 @@
     <div class="toast" id="toast" role="status" aria-live="polite" aria-atomic="true"></div>
 
     <script src="{{ asset('js/loading.js') }}?v={{ filemtime(public_path('js/loading.js')) }}"></script>
+    <script src="{{ asset('js/festive.js') }}?v={{ filemtime(public_path('js/festive.js')) }}"></script>
     <script src="{{ asset('js/games.js') }}?v={{ filemtime(public_path('js/games.js')) }}"></script>
 </body>
 </html>

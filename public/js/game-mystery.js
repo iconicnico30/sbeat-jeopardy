@@ -635,24 +635,136 @@
             }
         });
 
-        document.getElementById('btnMenu')?.addEventListener('click', () => {
-            GameUI.confirm(
-                'Reset Game?',
-                'This clears scores, used tiles, and reshuffles the 30 Mystery Tiles.',
-                async () => {
-                    scores = scores.map(() => 0);
-                    displayedScores = [...scores];
-                    turn = 0;
-                    streaks = teamNames.map(() => 0);
-                    winners = {};
-                    await saveScore();
-                    await saveState({ clear_tile_order: true });
-                    await doReshuffle();
-                    renderScoreboard();
-                },
-                { danger: true, confirmText: 'Reset' }
-            );
-        });
+        // Menu Dropdown
+        const btnMenu = document.getElementById('btnMenu');
+        const menuDropdown = document.getElementById('menuDropdown');
+        
+        if (btnMenu && menuDropdown) {
+            // Toggle menu
+            btnMenu.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = menuDropdown.hidden;
+                menuDropdown.hidden = !isHidden;
+                btnMenu.setAttribute('aria-expanded', !isHidden);
+            });
+
+            // Close menu on outside click
+            document.addEventListener('click', (e) => {
+                if (!menuDropdown.hidden && !e.target.closest('.menu-dropdown-wrap')) {
+                    menuDropdown.hidden = true;
+                    btnMenu.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            // Theme radio buttons
+            const themeRadios = menuDropdown.querySelectorAll('input[name="theme"]');
+            themeRadios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.checked && window.FestiveTheme) {
+                        window.FestiveTheme.setTheme(e.target.value);
+                        
+                        // Update game theme in database
+                        fetch(`/games/${window.gameData?.id}/theme`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                            },
+                            body: JSON.stringify({ theme: e.target.value })
+                        }).catch(err => console.warn('Failed to save theme:', err));
+                    }
+                });
+            });
+
+            // Effects toggle
+            const effectsToggle = document.getElementById('menuEffectsToggle');
+            if (effectsToggle && window.FestiveTheme) {
+                effectsToggle.checked = window.FestiveTheme.getEffectsEnabled();
+                effectsToggle.addEventListener('change', (e) => {
+                    window.FestiveTheme.toggleEffects(e.target.checked);
+                });
+            }
+
+            // Reset button
+            document.getElementById('menuReset')?.addEventListener('click', () => {
+                menuDropdown.hidden = true;
+                btnMenu.setAttribute('aria-expanded', 'false');
+                
+                GameUI.confirm(
+                    'Reset Game?',
+                    'This clears scores, used tiles, and reshuffles the 30 Mystery Tiles.',
+                    async () => {
+                        scores = scores.map(() => 0);
+                        displayedScores = [...scores];
+                        turn = 0;
+                        streaks = teamNames.map(() => 0);
+                        winners = {};
+                        await saveScore();
+                        await saveState({ clear_tile_order: true });
+                        await doReshuffle();
+                        renderScoreboard();
+                    },
+                    { danger: true, confirmText: 'Reset' }
+                );
+            });
+        }
+
+        // Reset button (clears scores and tiles without reshuffling)
+        const btnReset = document.getElementById('btnReset');
+        let updateResetButton = () => {};
+        
+        if (btnReset) {
+            const resetGame = async () => {
+                scores = scores.map(() => 0);
+                displayedScores = [...scores];
+                turn = 0;
+                streaks = teamNames.map(() => 0);
+                winners = {};
+                
+                // Clear used tiles but keep current layout
+                await saveScore();
+                await saveState({ answered_squares: {} });
+                
+                // Update UI
+                tiles.forEach(tile => {
+                    tile.used = false;
+                    tile.winner = null;
+                });
+                
+                renderBoard();
+                renderScoreboard();
+                updateProgress();
+                updateResetButton();
+                GameUI.toast('Game reset');
+            };
+
+            btnReset.addEventListener('click', () => {
+                GameUI.confirm(
+                    'Reset this game?',
+                    'This clears all scores and marks every tile as unplayed. Your questions are not changed.',
+                    resetGame,
+                    { danger: true, confirmText: 'Reset' }
+                );
+            });
+
+            // Update button state based on game progress
+            updateResetButton = () => {
+                const answered = data.state.answered_squares || {};
+                const hasProgress = Object.keys(answered).length > 0 || scores.some(s => s !== 0);
+                btnReset.disabled = !hasProgress;
+                btnReset.title = hasProgress ? 'Reset game (Shift+R)' : 'Nothing to reset';
+            };
+
+            updateResetButton();
+
+            // Keyboard shortcut: Shift+R
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'R' && e.shiftKey && !btnReset.disabled && !document.querySelector('.modal.active')) {
+                    e.preventDefault();
+                    btnReset.click();
+                }
+            });
+        }
 
         document.getElementById('btnPlayAgain')?.addEventListener('click', async () => {
             scores = scores.map(() => 0);

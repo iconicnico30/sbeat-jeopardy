@@ -1294,15 +1294,69 @@
             }
         });
 
-        // Menu / Reset
-        document.getElementById('btnMenu')?.addEventListener('click', () => {
-            GameUI.confirm(
-                'Reset Game?',
-                'This will clear all scores and answered clues. The questions will remain.',
-                resetGame,
-                { danger: true, confirmText: 'Reset' }
-            );
-        });
+        // Menu Dropdown
+        const btnMenu = document.getElementById('btnMenu');
+        const menuDropdown = document.getElementById('menuDropdown');
+        
+        if (btnMenu && menuDropdown) {
+            // Toggle menu
+            btnMenu.addEventListener('click', (e) => {
+                e.stopPropagation();
+                const isHidden = menuDropdown.hidden;
+                menuDropdown.hidden = !isHidden;
+                btnMenu.setAttribute('aria-expanded', !isHidden);
+            });
+
+            // Close menu on outside click
+            document.addEventListener('click', (e) => {
+                if (!menuDropdown.hidden && !e.target.closest('.menu-dropdown-wrap')) {
+                    menuDropdown.hidden = true;
+                    btnMenu.setAttribute('aria-expanded', 'false');
+                }
+            });
+
+            // Theme radio buttons
+            const themeRadios = menuDropdown.querySelectorAll('input[name="theme"]');
+            themeRadios.forEach(radio => {
+                radio.addEventListener('change', (e) => {
+                    if (e.target.checked && window.FestiveTheme) {
+                        window.FestiveTheme.setTheme(e.target.value);
+                        
+                        // Update game theme in database
+                        fetch(`/games/${window.gameData?.id}/theme`, {
+                            method: 'POST',
+                            headers: {
+                                'Content-Type': 'application/json',
+                                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.content || ''
+                            },
+                            body: JSON.stringify({ theme: e.target.value })
+                        }).catch(err => console.warn('Failed to save theme:', err));
+                    }
+                });
+            });
+
+            // Effects toggle
+            const effectsToggle = document.getElementById('menuEffectsToggle');
+            if (effectsToggle && window.FestiveTheme) {
+                effectsToggle.checked = window.FestiveTheme.getEffectsEnabled();
+                effectsToggle.addEventListener('change', (e) => {
+                    window.FestiveTheme.toggleEffects(e.target.checked);
+                });
+            }
+
+            // Reset button
+            document.getElementById('menuReset')?.addEventListener('click', () => {
+                menuDropdown.hidden = true;
+                btnMenu.setAttribute('aria-expanded', 'false');
+                
+                GameUI.confirm(
+                    'Reset Game?',
+                    'This will clear all scores and answered clues. The questions will remain.',
+                    resetGame,
+                    { danger: true, confirmText: 'Reset' }
+                );
+            });
+        }
 
         // Modal backdrop click
         document.getElementById('clueModal').querySelector('.modal-backdrop')?.addEventListener('click', () => closeClue(false));
@@ -1375,4 +1429,474 @@
     } else {
         init();
     }
+
+    // ============================================
+    // SIDE PANELS MANAGEMENT
+    // ============================================
+
+    function initSidePanels() {
+        const leftPanel = document.getElementById('leftPanel');
+        const rightPanel = document.getElementById('rightPanel');
+        const leftToggle = document.getElementById('leftPanelToggle');
+        const rightToggle = document.getElementById('rightPanelToggle');
+        
+        if (!leftPanel || !rightPanel) return;
+
+        // Load saved state from localStorage
+        try {
+            if (localStorage.getItem('leftPanelCollapsed') === 'true') {
+                leftPanel.classList.add('collapsed');
+            }
+            if (localStorage.getItem('rightPanelCollapsed') === 'true') {
+                rightPanel.classList.add('collapsed');
+            }
+        } catch (e) {
+            console.warn('Panel state not loaded');
+        }
+
+        // Toggle handlers
+        leftToggle?.addEventListener('click', () => {
+            const collapsed = leftPanel.classList.toggle('collapsed');
+            try {
+                localStorage.setItem('leftPanelCollapsed', collapsed);
+            } catch (e) {}
+        });
+
+        rightToggle?.addEventListener('click', () => {
+            const collapsed = rightPanel.classList.toggle('collapsed');
+            try {
+                localStorage.setItem('rightPanelCollapsed', collapsed);
+            } catch (e) {}
+        });
+
+        // Hide in fullscreen
+        document.addEventListener('fullscreenchange', updatePanelsVisibility);
+        document.addEventListener('webkitfullscreenchange', updatePanelsVisibility);
+        document.addEventListener('mozfullscreenchange', updatePanelsVisibility);
+
+        function updatePanelsVisibility() {
+            const container = document.getElementById('sidePanelsContainer');
+            if (!container) return;
+            
+            const isFullscreen = !!(document.fullscreenElement || 
+                document.webkitFullscreenElement || 
+                document.mozFullScreenElement);
+            
+            container.style.display = isFullscreen ? 'none' : '';
+        }
+    }
+
+    // Update Progress Ring
+    function updateProgressRing(played, total) {
+        const circle = document.getElementById('progressCircle');
+        const text = document.getElementById('progressRingText');
+        if (!circle || !text) return;
+
+        const progress = total > 0 ? (played / total) : 0;
+        const circumference = 2 * Math.PI * 45; // radius = 45
+        const offset = circumference * (1 - progress);
+
+        circle.style.strokeDashoffset = offset;
+        text.textContent = `${played}/${total}`;
+    }
+
+    // Update Current Team Display
+    function updateCurrentTeamDisplay(teamName, teamIndex, teamColor) {
+        const display = document.getElementById('currentTeamDisplay');
+        if (!display) return;
+
+        const avatar = display.querySelector('.team-avatar');
+        const name = display.querySelector('.team-name');
+
+        if (avatar && name) {
+            avatar.textContent = teamName ? teamName.charAt(0).toUpperCase() : '?';
+            avatar.style.background = teamColor || 'var(--brand)';
+            name.textContent = teamName || 'Not started';
+        }
+    }
+
+    // Add Activity Item
+    function addActivityItem(icon, text, time = 'Just now') {
+        const feed = document.getElementById('activityFeed');
+        if (!feed) return;
+
+        // Remove empty state
+        const empty = feed.querySelector('.activity-empty');
+        if (empty) empty.remove();
+
+        const item = document.createElement('div');
+        item.className = 'activity-item';
+        item.innerHTML = `
+            <div class="activity-icon">${icon}</div>
+            <div class="activity-content">
+                <div class="activity-text">${text}</div>
+                <div class="activity-time">${time}</div>
+            </div>
+        `;
+
+        feed.prepend(item);
+
+        // Keep only last 6 items
+        const items = feed.querySelectorAll('.activity-item');
+        if (items.length > 6) {
+            items[items.length - 1].remove();
+        }
+    }
+
+    // Update Mini Leaderboard with rank reordering
+    function updateMiniLeaderboard(teams, scores) {
+        const container = document.getElementById('miniLeaderboard');
+        if (!container) return;
+
+        // Rank teams by score
+        const ranked = teams.map((team, i) => ({
+            team,
+            score: scores[i] || 0,
+            index: i
+        }))
+        .filter(r => r.team) // Filter out empty team names
+        .sort((a, b) => b.score - a.score)
+        .slice(0, 3);
+
+        // Check if all scores are 0
+        if (ranked.length === 0 || ranked.every(r => r.score === 0)) {
+            container.innerHTML = '<div class="leaderboard-empty">No scores yet</div>';
+            return;
+        }
+
+        const medals = ['🥇', '🥈', '🥉'];
+
+        container.innerHTML = ranked.map((r, i) => `
+            <div class="leaderboard-item" data-team="${r.index}" style="order: ${i}">
+                <div class="medal medal-${i + 1}">${medals[i]}</div>
+                <div class="leaderboard-name">${GameUI.esc(r.team)}</div>
+                <div class="leaderboard-score">${r.score}</div>
+            </div>
+        `).join('');
+    }
+
+    // Custom Event System for Activity Feed
+    function dispatchGameEvent(type, data) {
+        try {
+            window.dispatchEvent(new CustomEvent('gameevent', {
+                detail: { type, data }
+            }));
+        } catch (e) {
+            console.warn('Game event dispatch failed:', e);
+        }
+    }
+
+    // Listen for game events
+    window.addEventListener('gameevent', (e) => {
+        const { type, data } = e.detail;
+
+        try {
+            switch (type) {
+                case 'score':
+                    if (data.team && typeof data.points !== 'undefined') {
+                        const sign = data.points > 0 ? '+' : '';
+                        const category = data.category ? ` on ${data.category}` : '';
+                        addActivityItem('✓', `${data.team} ${sign}${data.points}${category}`);
+                        
+                        if (data.teams && data.scores) {
+                            updateMiniLeaderboard(data.teams, data.scores);
+                        }
+                    }
+                    break;
+
+                case 'tile':
+                    if (typeof data.number !== 'undefined') {
+                        addActivityItem('?', `Tile ${data.number} opened`);
+                    }
+                    if (typeof data.played !== 'undefined' && typeof data.total !== 'undefined') {
+                        updateProgressRing(data.played, data.total);
+                    }
+                    break;
+
+                case 'clue':
+                    if (data.category && data.points) {
+                        addActivityItem('❓', `${data.category} for ${data.points}`);
+                    }
+                    if (typeof data.played !== 'undefined' && typeof data.total !== 'undefined') {
+                        updateProgressRing(data.played, data.total);
+                    }
+                    break;
+
+                case 'reset':
+                    addActivityItem('↻', 'Game reset');
+                    updateProgressRing(0, data.total || 0);
+                    if (data.teams && data.scores) {
+                        updateMiniLeaderboard(data.teams, data.scores);
+                    }
+                    break;
+
+                case 'teamchange':
+                    if (data.team && typeof data.index !== 'undefined') {
+                        updateCurrentTeamDisplay(data.team, data.index, data.color);
+                    }
+                    break;
+            }
+        } catch (err) {
+            console.warn('Game event handler error:', err);
+        }
+    });
+
+    // ============================================
+    // IDLE ATTRACT ANIMATION
+    // ============================================
+
+    let idleTimeout;
+    let isIdle = false;
+
+    function resetIdleTimer() {
+        clearTimeout(idleTimeout);
+        isIdle = false;
+        
+        idleTimeout = setTimeout(() => {
+            isIdle = true;
+            triggerIdleAnimation();
+        }, 8000);
+    }
+
+    function triggerIdleAnimation() {
+        if (!isIdle) return;
+
+        const boardEl = document.getElementById('board') || document.getElementById('mysteryBoard');
+        if (!boardEl) return;
+
+        // Check if game is in progress (not on a modal)
+        if (document.querySelector('.modal:not([hidden])')) {
+            resetIdleTimer();
+            return;
+        }
+
+        // Get all unplayed tiles
+        const tiles = Array.from(boardEl.querySelectorAll('.board-tile:not(.revealed), .mystery-tile:not(.used)'));
+        
+        if (tiles.length === 0) {
+            resetIdleTimer();
+            return;
+        }
+
+        // Diagonal sweep effect
+        tiles.forEach((tile, i) => {
+            setTimeout(() => {
+                tile.classList.add('board-tile-sweep', 'mystery-tile-sweep');
+                setTimeout(() => {
+                    tile.classList.remove('board-tile-sweep', 'mystery-tile-sweep');
+                }, 300);
+            }, i * 25);
+        });
+
+        // Random tile wiggle with sparkle
+        setTimeout(() => {
+            const randomTile = tiles[Math.floor(Math.random() * tiles.length)];
+            randomTile.classList.add('board-tile-wiggle', 'mystery-tile-wiggle');
+            
+            // Add sparkle effect
+            addTileSparkle(randomTile);
+            
+            setTimeout(() => {
+                randomTile.classList.remove('board-tile-wiggle', 'mystery-tile-wiggle');
+            }, 500);
+        }, tiles.length * 25 + 100);
+
+        // Reset timer for next idle period
+        resetIdleTimer();
+    }
+
+    function addTileSparkle(tile) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const sparkleContainer = document.createElement('div');
+        sparkleContainer.className = 'tile-sparkle';
+
+        // Create 6 sparkle particles
+        const angles = [0, 60, 120, 180, 240, 300];
+        const distance = 40;
+
+        angles.forEach(angle => {
+            const particle = document.createElement('div');
+            particle.className = 'tile-sparkle-particle';
+            
+            const rad = (angle * Math.PI) / 180;
+            const tx = Math.cos(rad) * distance;
+            const ty = Math.sin(rad) * distance;
+            
+            particle.style.setProperty('--tx', `${tx}px`);
+            particle.style.setProperty('--ty', `${ty}px`);
+            particle.style.animationDelay = `${Math.random() * 100}ms`;
+            
+            sparkleContainer.appendChild(particle);
+        });
+
+        tile.style.position = 'relative';
+        tile.appendChild(sparkleContainer);
+
+        setTimeout(() => {
+            sparkleContainer.remove();
+        }, 1000);
+    }
+
+    // Set up idle detection
+    function initIdleDetection() {
+        // Reset on any user interaction
+        ['click', 'keydown', 'mousemove', 'touchstart'].forEach(event => {
+            document.addEventListener(event, resetIdleTimer, { passive: true });
+        });
+
+        // Start the timer
+        resetIdleTimer();
+    }
+
+    // ============================================
+    // STAGE DECORATIONS (Margins)
+    // ============================================
+
+    function initStageDecorations() {
+        if (document.documentElement.dataset.festiveEffects === 'false') return;
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        if (window.innerWidth < 1500) return;
+
+        try {
+            const fxLayer = document.getElementById('fxLayer');
+            if (!fxLayer) return;
+
+            // Add curtains
+            const leftCurtain = document.createElement('div');
+            leftCurtain.className = 'stage-curtains stage-curtains-left';
+            
+            // Add curtain lights
+            const leftLights = document.createElement('div');
+            leftLights.className = 'curtain-lights';
+            const colors = ['#ff4d8d', '#ff9f1c', '#ffc83d', '#1ed6c0', '#8b5cf6', '#4f9dff'];
+            for (let i = 0; i < 8; i++) {
+                const bulb = document.createElement('div');
+                bulb.className = 'curtain-bulb';
+                bulb.style.background = colors[i % colors.length];
+                bulb.style.boxShadow = `0 0 10px ${colors[i % colors.length]}`;
+                bulb.style.animationDelay = `${i * 0.2}s`;
+                leftLights.appendChild(bulb);
+            }
+            leftCurtain.appendChild(leftLights);
+
+            const rightCurtain = document.createElement('div');
+            rightCurtain.className = 'stage-curtains stage-curtains-right';
+            
+            const rightLights = leftLights.cloneNode(true);
+            rightLights.className = 'curtain-lights';
+            rightCurtain.appendChild(rightLights);
+
+            fxLayer.appendChild(leftCurtain);
+            fxLayer.appendChild(rightCurtain);
+
+            // Add spotlight beams
+            const leftBeam = document.createElement('div');
+            leftBeam.className = 'spotlight-beam spotlight-beam-left';
+            
+            const rightBeam = document.createElement('div');
+            rightBeam.className = 'spotlight-beam spotlight-beam-right';
+
+            fxLayer.appendChild(leftBeam);
+            fxLayer.appendChild(rightBeam);
+
+            // Add stage floor glow (under scoreboard)
+            const scoreboard = document.getElementById('scoreboard');
+            if (scoreboard) {
+                const floorGlow = document.createElement('div');
+                floorGlow.className = 'stage-floor-glow';
+                scoreboard.style.position = 'relative';
+                scoreboard.appendChild(floorGlow);
+
+                // Add sparkles
+                const sparkles = document.createElement('div');
+                sparkles.className = 'stage-sparkles';
+                for (let i = 0; i < 12; i++) {
+                    const sparkle = document.createElement('div');
+                    sparkle.className = 'stage-sparkle';
+                    sparkle.style.animationDelay = `${i * 0.15}s`;
+                    sparkles.appendChild(sparkle);
+                }
+                floorGlow.appendChild(sparkles);
+            }
+        } catch (e) {
+            console.warn('Stage decorations init error:', e);
+        }
+    }
+
+    // Initialize everything when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initEnhancements);
+    } else {
+        initEnhancements();
+    }
+
+    function initEnhancements() {
+        // Wrap each module in its own try-catch
+        try {
+            initSidePanels();
+        } catch (e) {
+            console.error('Side panels init failed:', e);
+        }
+
+        try {
+            initIdleDetection();
+        } catch (e) {
+            console.error('Idle detection init failed:', e);
+        }
+
+        // Delay decorations to not block initial render
+        setTimeout(() => {
+            try {
+                initStageDecorations();
+            } catch (e) {
+                console.error('Stage decorations init failed:', e);
+            }
+        }, 500);
+
+        // Safety net: check if board rendered after 1 second
+        setTimeout(() => {
+            checkBoardRendered();
+        }, 1000);
+    }
+
+    function checkBoardRendered() {
+        const boardEl = document.getElementById('board') || document.getElementById('mysteryBoard');
+        const boardContainer = document.querySelector('.board-container');
+        
+        if (!boardEl && boardContainer && !boardContainer.querySelector('.board-error')) {
+            const errorDiv = document.createElement('div');
+            errorDiv.className = 'board-error';
+            errorDiv.innerHTML = `
+                <div style="text-align: center; padding: 60px 20px; color: var(--text-secondary);">
+                    <div style="font-size: 48px; margin-bottom: 16px;">⚠️</div>
+                    <h3 style="margin: 0 0 12px; color: var(--text-primary);">Board failed to load</h3>
+                    <p style="margin: 0 0 24px;">There was a problem loading the game board.</p>
+                    <button onclick="window.location.reload()" style="
+                        background: var(--brand);
+                        color: white;
+                        border: none;
+                        border-radius: 8px;
+                        padding: 12px 24px;
+                        font-size: 16px;
+                        font-weight: 600;
+                        cursor: pointer;
+                    ">Reload Page</button>
+                </div>
+            `;
+            boardContainer.innerHTML = '';
+            boardContainer.appendChild(errorDiv);
+        }
+    }
+
+    // Export functions for integration
+    window.GameEnhancements = {
+        dispatchGameEvent,
+        updateProgressRing,
+        updateCurrentTeamDisplay,
+        addActivityItem,
+        updateMiniLeaderboard,
+        resetIdleTimer
+    };
+
 })();

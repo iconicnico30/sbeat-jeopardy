@@ -34,6 +34,9 @@ Route::prefix('games/{game}')->group(function () {
     // AJAX endpoints for play
     Route::post('/play/score', [GamePlayController::class, 'updateScore'])->name('games.play.score');
     Route::post('/play/state', [GamePlayController::class, 'updateState'])->name('games.play.state');
+    
+    // Theme update
+    Route::post('/theme', [GamePlayController::class, 'updateTheme'])->name('games.theme.update');
 });
 
 // ===== EDIT MODE (board editing) =====
